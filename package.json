@@ -1,0 +1,12 @@
+{
+  "name": "plant-card",
+  "version": "1.0.0",
+  "description": "Plant Card for Home Assistant Lovelace",
+  "scripts": {
+    "screenshot": "node screenshot.js",
+    "serve": "npx serve ."
+  },
+  "devDependencies": {
+    "puppeteer": "^22.0.0"
+  }
+}

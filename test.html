@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plant Card — Test</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #111111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      gap: 32px;
+      font-family: Roboto, sans-serif;
+      color: #e5e7eb;
+      box-sizing: border-box;
+    }
+
+    h1 { margin: 0; font-size: 1.1em; opacity: .5; letter-spacing: .5px; }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .label {
+      font-size: .72em;
+      opacity: .4;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: -8px;
+    }
+
+    /* ── HA default dark theme (matches built-in dark mode) ── */
+    plant-card {
+      --ha-card-background:        #1c1c1c;
+      --card-background-color:     #1c1c1c;
+      --primary-text-color:        #e1e1e1;
+      --secondary-text-color:      #9e9e9e;
+      --disabled-text-color:       rgba(225,225,225,.3);
+      --divider-color:             rgba(225,225,225,.12);
+      --secondary-background-color:#202020;
+      --ha-card-border-radius:     12px;
+      --ha-card-box-shadow:        none;
+      --paper-font-body1_-_font-family: Roboto, sans-serif;
+    }
+
+    /* ── controls ── */
+    .controls {
+      width: 100%;
+      max-width: 420px;
+      background: #1c1c1c;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .controls h2 { margin: 0 0 4px; font-size: .85em; opacity: .6; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+    .row { display: flex; align-items: center; gap: 12px; }
+    .row label { font-size: .82em; min-width: 110px; opacity: .8; }
+    .row input[type=range] { flex: 1; accent-color: #4caf50; }
+    .row span { font-size: .82em; min-width: 40px; text-align: right; opacity: .9; font-weight: 600; }
+    .row input[type=checkbox] { width: 16px; height: 16px; accent-color: #2196f3; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<h1>🌿 Plant Card — Preview</h1>
+
+<div class="cards">
+  <div class="label">Live (controlled by sliders)</div>
+  <plant-card id="card-live"></plant-card>
+
+  <div class="label">Healthy plant</div>
+  <plant-card id="card-healthy"></plant-card>
+
+  <div class="label">Needs water</div>
+  <plant-card id="card-dry"></plant-card>
+
+  <div class="label">Low battery + critical moisture</div>
+  <plant-card id="card-critical"></plant-card>
+</div>
+
+<div class="controls">
+  <h2>Live card controls</h2>
+  <div class="row">
+    <label>Moisture</label>
+    <input type="range" id="sl-moisture" min="0" max="100" value="45">
+    <span id="val-moisture">45%</span>
+  </div>
+  <div class="row">
+    <label>Temperature</label>
+    <input type="range" id="sl-temp" min="0" max="50" value="22">
+    <span id="val-temp">22°C</span>
+  </div>
+  <div class="row">
+    <label>Humidity</label>
+    <input type="range" id="sl-humidity" min="0" max="100" value="60">
+    <span id="val-humidity">60%</span>
+  </div>
+  <div class="row">
+    <label>Battery</label>
+    <input type="range" id="sl-battery" min="0" max="100" value="72">
+    <span id="val-battery">72%</span>
+  </div>
+  <div class="row">
+    <label>Needs water</label>
+    <input type="checkbox" id="cb-problem">
+  </div>
+</div>
+
+<script>
+  // ── Mock ha-icon — inline SVG paths ─────────────────────────────────────────
+  // Font-class approaches break inside shadow DOM (stylesheets don't pierce
+  // the boundary). Inline SVG with currentColor + CSS var() works everywhere.
+  // Paths extracted directly from HA's rendered HTML + calculated battery levels.
+  // Battery icons use fill-rule="evenodd": the inner rect subpath punches out the
+  // empty portion, leaving only the charged strip visible at the bottom.
+  const BATTERY_OUTLINE = 'M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z';
+  // Inner rect Y = 20.67 - (level/100 * 14.67); subpath punches the empty space
+  const bat = y => `M16,${y}H8V6H16${BATTERY_OUTLINE}`;
+
+  const MDI = {
+    // Paths taken from HA's actual rendered output:
+    'water':               'M12,20A6,6 0 0,1 6,14C6,10 12,3.25 12,3.25C12,3.25 18,10 18,14A6,6 0 0,1 12,20Z',
+    'thermometer':         'M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z',
+    // water-percent from HA — droplet with diagonal line + two filled circles:
+    'water-percent':       'M12,3.25C12,3.25 6,10 6,14C6,17.32 8.69,20 12,20A6,6 0 0,0 18,14C18,10 12,3.25 12,3.25M14.47,9.97L15.53,11.03L9.53,17.03L8.47,15.97M9.75,10A1.25,1.25 0 0,1 11,11.25A1.25,1.25 0 0,1 9.75,12.5A1.25,1.25 0 0,1 8.5,11.25A1.25,1.25 0 0,1 9.75,10M14.25,14.5A1.25,1.25 0 0,1 15.5,15.75A1.25,1.25 0 0,1 14.25,17A1.25,1.25 0 0,1 13,15.75A1.25,1.25 0 0,1 14.25,14.5Z',
+    'alert-circle-outline':'M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z',
+    // Battery icons — evenodd punches the empty-space rect out of the outline:
+    'battery':             BATTERY_OUTLINE,
+    'battery-alert':       `M11,7H13V13H11V7M11,15H13V17H11V15${BATTERY_OUTLINE}`,
+    'battery-unknown':     'M15.67,4H14V2H10V4H8.33C7.6,4 7,4.6 7,5.33V21.67C7,22.4 7.6,23 8.33,23H15.67C16.4,23 17,22.4 17,21.67V5.33C17,4.6 16.4,4 15.67,4M13,18H11V16H13V18M13.25,13.5H10.75L10,10H14L13.25,13.5Z',
+    'battery-10':          bat(19.2),
+    'battery-20':          bat(17.7),   // confirmed from HA HTML (y≈17)
+    'battery-30':          bat(16.3),
+    'battery-40':          bat(14.8),
+    'battery-50':          bat(13.3),
+    'battery-60':          bat(11.9),
+    'battery-70':          bat(10.4),
+    'battery-80':          bat(8.9),
+    'battery-90':          bat(7.5),
+  };
+
+  const BATTERY_NAMES = new Set(Object.keys(MDI).filter(k => k.startsWith('battery')));
+
+  class HaIcon extends HTMLElement {
+    static get observedAttributes() { return ['icon']; }
+    connectedCallback()        { this._update(); }
+    attributeChangedCallback() { this._update(); }
+    _update() {
+      const name     = (this.getAttribute('icon') ?? '').replace('mdi:', '');
+      const d        = MDI[name] ?? '';
+      const fillRule = BATTERY_NAMES.has(name) ? ' fill-rule="evenodd"' : '';
+      this.style.cssText = 'display:inline-flex;align-items:center;justify-content:center';
+      this.innerHTML = `<svg viewBox="0 0 24 24"
+        style="width:var(--mdc-icon-size,20px);height:var(--mdc-icon-size,20px);fill:currentColor;flex-shrink:0">
+        <path${fillRule} d="${d}"/></svg>`;
+    }
+  }
+  customElements.define('ha-icon', HaIcon);
+
+  // Stub unused editor elements so the card JS doesn't throw
+  for (const tag of ['ha-form', 'ha-entity-picker', 'ha-textfield']) {
+    if (!customElements.get(tag))
+      customElements.define(tag, class extends HTMLElement {});
+  }
+</script>
+
+<script src="./plant-card.js"></script>
+
+<script>
+  // ── Shared config ────────────────────────────────────────────────────────────
+  const BASE_CONFIG = {
+    name: 'Monstera',
+    icon: '🌿',
+    moisture_entity:    'sensor.moisture',
+    temperature_entity: 'sensor.temperature',
+    humidity_entity:    'sensor.humidity',
+    battery_entity:     'sensor.battery',
+    problem_entity:     'binary_sensor.problem',
+    problem_label:      'Needs water',
+  };
+
+  function makeHass({ moisture, temp, humidity, battery, problem }) {
+    return {
+      states: {
+        'sensor.moisture':    { state: String(moisture), attributes: { unit_of_measurement: '%'  } },
+        'sensor.temperature': { state: String(temp),     attributes: { unit_of_measurement: '°C' } },
+        'sensor.humidity':    { state: String(humidity), attributes: { unit_of_measurement: '%'  } },
+        'sensor.battery':     { state: String(battery),  attributes: { unit_of_measurement: '%'  } },
+        'binary_sensor.problem': { state: problem ? 'on' : 'off', attributes: {} },
+      },
+    };
+  }
+
+  function initCard(id, config, hassData) {
+    const card = document.getElementById(id);
+    card.setConfig(config);
+    card.hass = makeHass(hassData);
+    return card;
+  }
+
+  // ── Static cards ─────────────────────────────────────────────────────────────
+  initCard('card-healthy',  BASE_CONFIG, { moisture: 62, temp: 22, humidity: 58, battery: 88,  problem: false });
+  initCard('card-dry',      BASE_CONFIG, { moisture: 14, temp: 22, humidity: 55, battery: 65,  problem: true  });
+  initCard('card-critical', BASE_CONFIG, { moisture:  8, temp: 32, humidity: 30, battery: 11,  problem: true  });
+
+  // ── Live card ────────────────────────────────────────────────────────────────
+  const liveCard = document.getElementById('card-live');
+  liveCard.setConfig(BASE_CONFIG);
+
+  function liveState() {
+    return {
+      moisture: +document.getElementById('sl-moisture').value,
+      temp:     +document.getElementById('sl-temp').value,
+      humidity: +document.getElementById('sl-humidity').value,
+      battery:  +document.getElementById('sl-battery').value,
+      problem:   document.getElementById('cb-problem').checked,
+    };
+  }
+
+  function updateLive() {
+    const s = liveState();
+    document.getElementById('val-moisture').textContent = s.moisture + '%';
+    document.getElementById('val-temp').textContent     = s.temp     + '°C';
+    document.getElementById('val-humidity').textContent = s.humidity + '%';
+    document.getElementById('val-battery').textContent  = s.battery  + '%';
+    liveCard.hass = makeHass(s);
+  }
+
+  document.querySelectorAll('.controls input').forEach(el =>
+    el.addEventListener('input', updateLive)
+  );
+  updateLive();
+</script>
+
+</body>
+</html>
