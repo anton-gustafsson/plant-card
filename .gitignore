@@ -1,1 +1,14 @@
-/node_modules
+node_modules/
+dist/
+
+# IDEs
+.vscode/
+.idea/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code
+.claude/

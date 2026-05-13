@@ -1,6 +1,6 @@
 {
   "name": "Plant Card",
-  "content_in_root": true,
   "render_readme": true,
-  "homeassistant": "2026.0.0"
+  "homeassistant": "2023.0.0",
+  "filename": "plant-card.js"
 }

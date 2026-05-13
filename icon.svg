@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+
+  <!-- Stem -->
+  <line x1="128" y1="182" x2="128" y2="108"
+        stroke="#4C7C3C" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Left leaf -->
+  <ellipse cx="94" cy="130" rx="52" ry="21"
+           fill="#4C7C3C" transform="rotate(-35 94 130)"/>
+
+  <!-- Right leaf -->
+  <ellipse cx="162" cy="108" rx="52" ry="21"
+           fill="#5D9B48" transform="rotate(35 162 108)"/>
+
+  <!-- Top leaf -->
+  <ellipse cx="128" cy="68" rx="26" ry="42" fill="#4C7C3C"/>
+
+  <!-- Pot rim -->
+  <rect x="84" y="172" width="88" height="16" rx="8" fill="#9E7260"/>
+
+  <!-- Pot body -->
+  <path d="M90 188 L100 226 H156 L166 188 Z" fill="#7D5C4A"/>
+
+</svg>
